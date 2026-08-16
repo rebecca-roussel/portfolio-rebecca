@@ -2,36 +2,3 @@
   display: block;
   min-height: 100%;
 }
-
-.placeholder-section {
-  min-height: 70vh;
-  padding: 7rem var(--page-padding);
-
-  border-bottom: 1px solid var(--border-subtle);
-
-  background: #080a0b;
-
-  span,
-  p {
-    color: var(--color-gold);
-    text-transform: uppercase;
-  }
-
-  span {
-    font-family: var(--font-display);
-    font-size: 5rem;
-  }
-
-  p {
-    font-size: 0.65rem;
-    letter-spacing: 0.18em;
-  }
-
-  h2 {
-    margin: 1rem 0;
-
-    font-family: var(--font-display);
-    font-size: clamp(4rem, 8vw, 8rem);
-    font-weight: 300;
-  }
-}

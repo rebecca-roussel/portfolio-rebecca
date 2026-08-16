@@ -340,7 +340,7 @@
   position: absolute;
   bottom: 0;
 
-  border: 1px solid rgba(214, 166, 109, 0.08);
+  border: 1px solid rgba(214, 166, 109, 0.045);
 
   background:
     linear-gradient(
@@ -393,7 +393,7 @@
 
   span {
     flex: 1;
-
+    opacity: 0.55;
     border-top: 1px solid rgba(214, 166, 109, 0.12);
     border-right: 1px solid rgba(214, 166, 109, 0.06);
 
@@ -629,7 +629,9 @@
   }
 
   .hero__title {
-    font-size: clamp(3.8rem, 17vw, 6rem);
+    font-size: clamp(4.3rem, 7.2vw, 7.6rem);
+    letter-spacing: 0.065em;
+    -webkit-text-stroke: 1px rgba(214, 207, 197, 0.72);
   }
 
   .hero__actions {
@@ -647,5 +649,194 @@
 
   .code-panel {
     display: none;
+    opacity: 0.78;
+  }
+}
+
+.hero::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+
+  pointer-events: none;
+
+  background-image:
+    radial-gradient(
+      rgba(255, 255, 255, 0.022) 0.7px,
+      transparent 0.7px
+    );
+
+  background-size: 5px 5px;
+
+  content: '';
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+
+.portal {
+  position: absolute;
+  z-index: 2;
+
+  top: 11%;
+  right: 17%;
+
+  width: clamp(13rem, 19vw, 20rem);
+  height: 76%;
+
+  opacity: 0;
+
+  transform:
+    perspective(900px)
+    rotateY(-5deg)
+    translateY(2rem);
+
+  animation:
+    portal-reveal
+    1.8s
+    0.55s
+    var(--ease-luxury)
+    forwards;
+}
+
+.portal::before {
+  position: absolute;
+  inset: 0;
+
+  border-top: 1px solid rgba(214, 166, 109, 0.18);
+  border-bottom: 1px solid rgba(214, 166, 109, 0.12);
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(214, 166, 109, 0.025),
+      transparent
+    );
+
+  content: '';
+}
+
+.portal__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+
+  width: 1px;
+
+  background:
+    linear-gradient(
+      to bottom,
+      transparent,
+      rgba(214, 166, 109, 0.5) 20%,
+      rgba(214, 166, 109, 0.08) 78%,
+      transparent
+    );
+}
+
+.portal__line--left {
+  left: 0;
+}
+
+.portal__line--center {
+  left: 51%;
+
+  opacity: 0.35;
+}
+
+.portal__line--right {
+  right: 0;
+}
+
+.portal__light {
+  position: absolute;
+
+  top: -10%;
+  left: 0;
+
+  width: 100%;
+  height: 9rem;
+
+  background:
+    linear-gradient(
+      to bottom,
+      transparent,
+      rgba(214, 166, 109, 0.08),
+      rgba(214, 166, 109, 0.18),
+      transparent
+    );
+
+  filter: blur(8px);
+
+  animation: portal-light 8s ease-in-out infinite;
+}
+
+.coordinates {
+  position: absolute;
+  z-index: 4;
+
+  right: 4%;
+  bottom: 8%;
+
+  display: flex;
+  gap: 1.4rem;
+
+  color: rgba(214, 166, 109, 0.38);
+
+  font-family: monospace;
+  font-size: 0.47rem;
+  letter-spacing: 0.16em;
+
+  writing-mode: vertical-rl;
+
+  opacity: 0.7;
+
+  animation:
+    reveal-copy
+    1.2s
+    1.6s
+    var(--ease-luxury)
+    forwards;
+}
+
+@keyframes portal-reveal {
+  from {
+    opacity: 0;
+    transform:
+      perspective(900px)
+      rotateY(-5deg)
+      translateY(2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform:
+      perspective(900px)
+      rotateY(-5deg)
+      translateY(0);
+  }
+}
+
+@keyframes portal-light {
+  0%,
+  100% {
+    transform: translateY(-25%);
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+
+  82% {
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: translateY(650%);
+    opacity: 0;
   }
 }

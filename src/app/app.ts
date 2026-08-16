@@ -2,10 +2,15 @@ import { Component } from '@angular/core';
 
 import { Header } from './shared/header/header';
 import { Hero } from './features/home/hero/hero';
+import { EcorideShowcase } from './features/projects/ecoride-showcase/ecoride-showcase';
 
 @Component({
   selector: 'app-root',
-  imports: [Header, Hero],
+  imports: [
+    Header,
+    Hero,
+    EcorideShowcase,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
