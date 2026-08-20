@@ -1,6 +1,5 @@
 <section id="projets" class="project" aria-labelledby="ecoride-title">
   <div class="project__grid">
-
     <div class="project__content">
       <p class="project__eyebrow">Projet principal</p>
 
@@ -9,13 +8,11 @@
         <h2 id="ecoride-title">EcoRide</h2>
       </div>
 
-      <p class="project__subtitle">
-        Plateforme de covoiturage écoresponsable
-      </p>
+      <p class="project__subtitle">Plateforme de covoiturage écoresponsable</p>
 
       <p class="project__description">
-        Une application web complète conçue autour de parcours utilisateurs réels,
-        de règles métier contrôlées et d’une architecture déployable.
+        Une application web complète conçue autour de parcours utilisateurs réels, de règles métier
+        contrôlées et d’une architecture déployable.
       </p>
 
       <div class="project__stack" aria-label="Technologies utilisées">
@@ -46,8 +43,11 @@
     </div>
 
     <div class="project__visual">
-      <div class="laptop">
-
+      <div
+        class="laptop"
+        (pointermove)="tiltLaptop($event)"
+        (pointerleave)="resetLaptopTilt($event)"
+      >
         <div class="laptop__screen-shell">
           <div class="laptop__camera"></div>
 
@@ -80,6 +80,5 @@
         <span>Full stack</span>
       </div>
     </div>
-
   </div>
 </section>
