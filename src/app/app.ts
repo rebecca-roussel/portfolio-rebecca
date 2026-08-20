@@ -3,14 +3,11 @@ import { Component } from '@angular/core';
 import { Header } from './shared/header/header';
 import { Hero } from './features/home/hero/hero';
 import { EcorideShowcase } from './features/projects/ecoride-showcase/ecoride-showcase';
+import { ProjectsGrid } from './features/projects/projects-grid/projects-grid';
 
 @Component({
   selector: 'app-root',
-  imports: [
-    Header,
-    Hero,
-    EcorideShowcase,
-  ],
+  imports: [Header, Hero, EcorideShowcase, ProjectsGrid],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
