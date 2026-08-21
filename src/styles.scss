@@ -14,11 +14,18 @@
   --border-subtle: rgba(214, 166, 109, 0.18);
   --border-neutral: rgba(255, 255, 255, 0.08);
 
-  --font-display: "Bodoni 72", Didot, "Times New Roman", serif;
-  --font-body: Inter, "Segoe UI", Arial, sans-serif;
+  --font-display: 'Bodoni 72', Didot, 'Times New Roman', serif;
+  --font-body: Inter, 'Segoe UI', Arial, sans-serif;
 
   --content-width: 1500px;
   --page-padding: clamp(1.5rem, 4vw, 5rem);
+
+  /*
+   * Même décalage que le contenu du Hero.
+   * C'est cet axe qui aligne toutes les sections
+   * sur le début de REBECCA.
+   */
+  --content-rail-offset: clamp(5rem, 8vw, 8rem);
 
   --ease-luxury: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -35,9 +42,12 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+
   background: var(--color-bg);
   color: var(--color-text);
+
   font-family: var(--font-body);
+
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -57,6 +67,41 @@ a {
   background: var(--color-gold-light);
 }
 
+/* =========================================================
+   ALIGNEMENT GLOBAL DES SECTIONS DESKTOP
+   ========================================================= */
+
+@media (min-width: 901px) {
+  app-ecoride-showcase .project,
+  app-projects-grid .projects,
+  app-skills-showcase .skills,
+  app-about-showcase .about,
+  app-contact-showcase .contact {
+    padding-left: calc(var(--page-padding) + var(--content-rail-offset)) !important;
+
+    padding-right: var(--page-padding) !important;
+  }
+}
+
+/* =========================================================
+   TABLETTE / MOBILE
+   ========================================================= */
+
+@media (max-width: 900px) {
+  app-ecoride-showcase .project,
+  app-projects-grid .projects,
+  app-skills-showcase .skills,
+  app-about-showcase .about,
+  app-contact-showcase .contact {
+    padding-left: var(--page-padding) !important;
+    padding-right: var(--page-padding) !important;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITÉ
+   ========================================================= */
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -67,4 +112,3 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
-

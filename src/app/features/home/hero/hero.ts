@@ -1,21 +1,11 @@
 import { Component } from '@angular/core';
 
+import { OrbitalScene } from './orbital-scene/orbital-scene';
+
 @Component({
   selector: 'app-hero',
-  imports: [],
+  imports: [OrbitalScene],
   templateUrl: './hero.html',
   styleUrl: './hero.scss',
 })
-export class Hero {
-  protected moveLight(event: PointerEvent): void {
-    const element = event.currentTarget as HTMLElement;
-
-    const rect = element.getBoundingClientRect();
-
-    const x = ((event.clientX - rect.left) / rect.width) * 100;
-    const y = ((event.clientY - rect.top) / rect.height) * 100;
-
-    element.style.setProperty('--pointer-x', `${x}%`);
-    element.style.setProperty('--pointer-y', `${y}%`);
-  }
-}
+export class Hero {}

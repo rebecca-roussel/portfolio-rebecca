@@ -1,0 +1,31 @@
+<nav class="section-nav" aria-label="Navigation rapide dans le portfolio">
+  <span class="section-nav__current" aria-hidden="true">
+    {{ activeNumber() }}
+  </span>
+
+  <div class="section-nav__track">
+    <span class="section-nav__line" aria-hidden="true"></span>
+
+    <div class="section-nav__steps">
+      @for (section of sections; track section.id) {
+        <a
+          class="section-nav__step"
+          [class.is-active]="isActive(section.id)"
+          [href]="'#' + section.id"
+          [attr.aria-current]="isActive(section.id) ? 'location' : null"
+          [attr.aria-label]="section.number + ' — ' + section.label"
+          (click)="navigate($event, section.id)"
+        >
+          <span class="section-nav__dot" aria-hidden="true"></span>
+
+          <span class="section-nav__label">
+            <small>{{ section.number }}</small>
+            {{ section.label }}
+          </span>
+        </a>
+      }
+    </div>
+  </div>
+
+  <span class="section-nav__total" aria-hidden="true"> 05 </span>
+</nav>

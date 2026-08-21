@@ -1,133 +1,222 @@
-<section id="accueil" class="hero" aria-labelledby="hero-title" (pointermove)="moveLight($event)">
-  <div class="ambient-light" aria-hidden="true"></div>
+<section class="hero" id="accueil">
+  <div class="hero__inner">
+    <div class="hero__content">
+      <p class="hero__eyebrow">
+        DÉVELOPPEUSE FULL STACK WEB &amp; WEB MOBILE
+      </p>
 
-  <div class="architectural-scene" aria-hidden="true">
-    <div class="portal">
-      <span class="portal__line portal__line--left"></span>
-      <span class="portal__line portal__line--center"></span>
-      <span class="portal__line portal__line--right"></span>
-
-      <span class="portal__light"></span>
-    </div>
-
-    <div class="coordinates">
-      <span>46.2044° N</span>
-      <span>06.1432° E</span>
-    </div>
-    <div class="architecture architecture--one"></div>
-    <div class="architecture architecture--two"></div>
-    <div class="architecture architecture--three"></div>
-
-    <div class="horizon">
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-
-    <div class="code-panel">
-      <span class="code-panel__eyebrow">SYSTEM / RR.26</span>
-
-      <div class="code-line">
-        <span>01</span>
-        <i></i>
-      </div>
-
-      <div class="code-line">
-        <span>02</span>
-        <i></i>
-      </div>
-
-      <div class="code-line">
-        <span>03</span>
-        <i></i>
-      </div>
-
-      <div class="code-panel__words">
-        <span>BUILD</span>
-        <span>SECURE</span>
-        <span>PERFORM</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="hero__content">
-    <aside class="chapter" aria-hidden="true">
-      <span>01</span>
-      <div></div>
-
-      <div class="chapter__steps">
-        <i class="active"></i>
-        <i></i>
-        <i></i>
-        <i></i>
-      </div>
-
-      <span>05</span>
-    </aside>
-
-    <div class="hero__copy">
-      <p class="hero__eyebrow">Développeuse Full Stack web &amp; web mobile</p>
-
-      <h1 id="hero-title" class="hero__title">
-        <span>Rebecca</span>
-        <span>Roussel</span>
+      <h1 class="hero__title">
+        <span class="hero__title-main">REBECCA</span>
+        <span class="hero__title-sub">ROUSSEL</span>
       </h1>
 
-      <p class="hero__description">
-        Je conçois des applications web structurées, sécurisées et pensées pour être réellement
-        utilisées.
+      <div class="hero__divider" aria-hidden="true">
+        <span class="hero__divider-line"></span>
+        <span class="hero__divider-mark">///</span>
+        <span class="hero__divider-line"></span>
+      </div>
+
+      <p class="hero__lead">
+        Je conçois des applications web structurées, sécurisées et pensées pour
+        être réellement utilisées.
       </p>
 
       <div class="hero__actions">
-        <a class="button button--primary" href="#projets">
-          <span>Découvrir mes projets</span>
+        <a
+          class="hero__button hero__button--primary"
+          href="#projets"
+        >
+          <span>DÉCOUVRIR MES PROJETS</span>
           <span aria-hidden="true">↗</span>
         </a>
 
         <a
-          class="button button--ghost"
+          class="hero__button hero__button--secondary"
           href="https://github.com/rebecca-roussel"
           target="_blank"
           rel="noopener noreferrer"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.3.8-.6v-2.2c-3.4.7-4.1-1.4-4.1-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.4-5.5-6a4.7 4.7 0 0 1 1.2-3.2 4.4 4.4 0 0 1 .1-3.2s1-.3 3.3 1.2a11.3 11.3 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2a4.4 4.4 0 0 1 .1 3.2 4.7 4.7 0 0 1 1.2 3.2c0 4.6-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.4 11.4 0 0 0 12 .8Z"
-            />
-          </svg>
+          <span
+            class="hero__button-icon"
+            aria-hidden="true"
+          >
+            ◉
+          </span>
 
-          <span>Voir mon GitHub</span>
+          <span>VOIR MON GITHUB</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </div>
 
-      <div class="hero__stack">
-        <span>Stack principale</span>
+      <div class="hero__approach">
+        <div class="hero__approach-head">
+          <span class="hero__approach-label">
+            MON APPROCHE
+          </span>
 
-        <div>
-          <span>Symfony</span>
-          <i></i>
-          <span>PHP</span>
-          <i></i>
-          <span>JavaScript</span>
-          <i></i>
-          <span>PostgreSQL</span>
-          <i></i>
-          <span>MongoDB</span>
-          <i></i>
-          <span>Docker</span>
-          <i></i>
-          <span>Nginx</span>
+          <span
+            class="hero__approach-line"
+            aria-hidden="true"
+          ></span>
         </div>
+
+        <div class="hero__approach-grid">
+          <div class="hero__chip">
+            CONCEPTION PRODUIT
+          </div>
+
+          <div class="hero__chip">
+            ARCHITECTURE
+          </div>
+
+          <div class="hero__chip">
+            SÉCURITÉ
+          </div>
+
+          <div class="hero__chip">
+            DÉVELOPPEMENT
+          </div>
+
+          <div class="hero__chip">
+            TESTS &amp; QUALITÉ
+          </div>
+
+          <div class="hero__chip">
+            DÉPLOIEMENT
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__meta">
+        <span>FULL STACK</span>
+        <span class="hero__meta-dot"></span>
+
+        <span>SECURE</span>
+        <span class="hero__meta-dot"></span>
+
+        <span>SCALABLE</span>
+        <span class="hero__meta-dot"></span>
+
+        <span>USER-CENTRED</span>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         PARTIE DROITE
+         ===================================================== -->
+
+    <div class="hero__visual">
+      <div
+        class="hero__visual-bg"
+        aria-hidden="true"
+      ></div>
+
+      <!-- ===================================================
+           VRAIE SCÈNE SPLINE
+           L'ancien orbit CSS est supprimé.
+           =================================================== -->
+
+      <div class="hero__orbit-stage">
+        <app-orbital-scene></app-orbital-scene>
+      </div>
+
+      <!-- ===================================================
+           PANNEAU SYSTEM
+           =================================================== -->
+
+      <div class="hero__panel hero__panel--system">
+        <div class="hero__panel-top">
+          <span>SYSTEM / RR.26</span>
+
+          <span class="hero__status">
+            <span class="hero__status-dot"></span>
+            ONLINE
+          </span>
+        </div>
+
+        <div class="hero__system-list">
+          <div class="hero__system-row">
+            <span>01</span>
+            <span>CONCEIVE</span>
+
+            <span class="hero__system-bar">
+              <i style="width: 84%"></i>
+            </span>
+          </div>
+
+          <div class="hero__system-row">
+            <span>02</span>
+            <span>BUILD</span>
+
+            <span class="hero__system-bar">
+              <i style="width: 76%"></i>
+            </span>
+          </div>
+
+          <div class="hero__system-row">
+            <span>03</span>
+            <span>SECURE</span>
+
+            <span class="hero__system-bar">
+              <i style="width: 68%"></i>
+            </span>
+          </div>
+
+          <div class="hero__system-row">
+            <span>04</span>
+            <span>DELIVER</span>
+
+            <span class="hero__system-bar">
+              <i style="width: 72%"></i>
+            </span>
+          </div>
+        </div>
+
+        <div class="hero__panel-footer">
+          <span>ANALYZE</span>
+          <span>TEST</span>
+          <span>DEPLOY</span>
+        </div>
+      </div>
+
+      <!-- ===================================================
+           PANNEAU PROCESS
+           =================================================== -->
+
+      <div class="hero__panel hero__panel--process">
+        <div class="hero__process-head">
+          <span>// PROCESS</span>
+          <span class="hero__process-arrow">→</span>
+        </div>
+
+        <ul class="hero__process-list">
+          <li>Analyser les besoins</li>
+          <li>Conception &amp; architecture</li>
+          <li>Développement &amp; tests</li>
+          <li>Sécurisation &amp; optimisation</li>
+          <li>Déploiement &amp; suivi</li>
+        </ul>
+
+        <div
+          class="hero__process-wave"
+          aria-hidden="true"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div
+          class="hero__process-line"
+          aria-hidden="true"
+        ></div>
       </div>
     </div>
   </div>
-
-  <a class="scroll-indicator" href="#projets">
-    <span>Scroller</span>
-
-    <span class="scroll-indicator__circle" aria-hidden="true"> ↓ </span>
-  </a>
 </section>

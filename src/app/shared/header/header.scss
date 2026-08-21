@@ -97,7 +97,7 @@
   }
 }
 
-.cv-link {
+.header-cta {
   justify-self: end;
 
   display: flex;
@@ -154,7 +154,7 @@
 }
 
 @media (max-width: 540px) {
-  .cv-link span {
+  .header-cta span {
     display: none;
   }
 }

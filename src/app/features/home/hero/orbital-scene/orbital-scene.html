@@ -1,0 +1,10 @@
+<div #sceneRoot class="orbital-scene" [class.orbital-scene--ready]="isReady()">
+  <canvas #threeCanvas class="orbital-scene__canvas" aria-hidden="true"></canvas>
+
+  @if (!isReady()) {
+    <div class="orbital-scene__loader" aria-hidden="true">
+      <span class="orbital-scene__loader-ring"></span>
+      <span>INITIALIZING / RR.26</span>
+    </div>
+  }
+</div>
