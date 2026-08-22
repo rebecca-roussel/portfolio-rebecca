@@ -13,10 +13,16 @@ import {
 type ThreeModule = typeof import('three');
 
 interface RotatingElement {
+  pivot: import('three').Object3D;
+  speed: number;
+  axis: import('three').Vector3;
+  baseQuaternion: import('three').Quaternion;
+}
+
+interface TravelingArc {
   object: import('three').Object3D;
   speed: number;
   phase: number;
-  wobble: number;
 }
 
 interface OrbitalNode {
@@ -27,6 +33,33 @@ interface OrbitalNode {
   phase: number;
   zAmplitude: number;
   rotation: import('three').Euler;
+}
+
+interface HudPanelMotion {
+  group: import('three').Group;
+  basePosition: import('three').Vector3;
+  phase: number;
+}
+
+interface HudScanLine {
+  object: import('three').Mesh;
+  height: number;
+  speed: number;
+  phase: number;
+}
+
+interface HudProgressBar {
+  object: import('three').Mesh;
+  startX: number;
+  width: number;
+  phase: number;
+}
+
+interface HudWaveBar {
+  object: import('three').Mesh;
+  baselineY: number;
+  baseHeight: number;
+  phase: number;
 }
 
 @Component({
@@ -54,11 +87,19 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
   private destroyed = false;
 
   private rotatingElements: RotatingElement[] = [];
+  private travelingArcs: TravelingArc[] = [];
   private orbitalNodes: OrbitalNode[] = [];
 
   private hologramSphere: import('three').Object3D | null = null;
   private sphereLattice: import('three').Object3D | null = null;
   private dust: import('three').Points | null = null;
+  private ticksRing: import('three').Object3D | null = null;
+
+  /* HUD Three.js : panneaux, balayages et micro-animations. */
+  private hudPanels: HudPanelMotion[] = [];
+  private hudScanLines: HudScanLine[] = [];
+  private hudProgressBars: HudProgressBar[] = [];
+  private hudWaveBars: HudWaveBar[] = [];
 
   constructor(
     @Inject(PLATFORM_ID)
@@ -179,6 +220,12 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
     this.createNodes(THREE, system);
 
     this.createDust(THREE, scene);
+
+    /*
+     * SYSTEM / PROCESS sont désormais eux aussi rendus
+     * dans la scène Three.js.
+     */
+    this.createHudPanels(THREE, scene);
   }
 
   /* =======================================================
@@ -734,80 +781,83 @@ context.fillRect(
 
   private createRings(THREE: ThreeModule, parent: import('three').Group): void {
     /*
-     * Anneaux concentriques fins
+     * Cercles HUD concentriques.
+     * Ils restent presque fixes : ce ne sont pas eux qui doivent donner
+     * l'impression d'une aiguille d'horloge.
      */
     const configurations = [
-      [1.48, 0.03, 0.08, 0.02, 0.22],
-      [1.68, -0.06, 0.04, -0.016, 0.17],
-      [1.9, 0.09, -0.05, 0.018, 0.2],
-      [2.12, -0.12, 0.08, -0.014, 0.16],
-      [2.36, 0.16, -0.07, 0.016, 0.22],
-      [2.62, -0.18, 0.12, -0.013, 0.15],
-      [2.88, 0.12, -0.13, 0.014, 0.19],
-      [3.14, -0.16, 0.08, -0.011, 0.14],
-      [3.42, 0.2, 0.13, 0.012, 0.17],
-      [3.72, -0.22, -0.1, -0.01, 0.13],
-      [4.02, 0.14, 0.16, 0.009, 0.12],
+      [1.48, 0.03, 0.08, 0.22],
+      [1.68, -0.06, 0.04, 0.17],
+      [1.9, 0.09, -0.05, 0.2],
+      [2.12, -0.12, 0.08, 0.16],
+      [2.36, 0.16, -0.07, 0.22],
+      [2.62, -0.18, 0.12, 0.15],
+      [2.88, 0.12, -0.13, 0.19],
+      [3.14, -0.16, 0.08, 0.14],
+      [3.42, 0.2, 0.13, 0.17],
+      [3.72, -0.22, -0.1, 0.13],
+      [4.02, 0.14, 0.16, 0.12],
     ] as const;
 
-    configurations.forEach(([radius, rotationX, rotationY, speed, opacity], index) => {
+    configurations.forEach(([radius, rotationX, rotationY, opacity], index) => {
       const ring = this.createLineRing(THREE, radius, opacity);
 
       ring.rotation.set(rotationX, rotationY, index * 0.045);
 
       parent.add(ring);
-
-      this.rotatingElements.push({
-        object: ring,
-        speed,
-        phase: index * 0.6,
-        wobble: 0.0012,
-      });
     });
 
     /*
-     * Orbites très inclinées
+     * Grandes orbites atomiques.
+     * Chaque ligne est placée dans un pivot exactement centré sur le globe.
+     * On anime ensuite le pivot avec un quaternion autour d'un axe 3D :
+     * l'orbite passe donc devant, sur le côté puis derrière le noyau.
      */
     const orbitalTilts = [
-      [2.75, 1.08, 0.15, 0.12],
-      [3.05, -0.92, 0.48, -0.1],
-      [3.42, 0.7, -0.68, 0.08],
-      [3.72, -0.58, -0.28, -0.07],
-      [4.05, 0.42, 0.7, 0.055],
+      [2.75, 1.08, 0.15, 0.0, 0.22, 0.52],
+      [3.05, -0.92, 0.48, 0.38, -0.18, 0.585],
+      [3.42, 0.7, -0.68, 0.76, 0.16, 0.65],
+      [3.72, -0.58, -0.28, 1.14, -0.13, 0.715],
+      [4.05, 0.42, 0.7, 1.52, 0.11, 0.78],
     ] as const;
 
-    orbitalTilts.forEach(([radius, x, y, speed], index) => {
+    const orbitalAxes = [
+      new THREE.Vector3(1, 0.18, 0.28).normalize(),
+      new THREE.Vector3(-0.28, 1, 0.2).normalize(),
+      new THREE.Vector3(0.5, 0.38, 1).normalize(),
+      new THREE.Vector3(-0.7, 0.82, 0.3).normalize(),
+      new THREE.Vector3(0.38, -0.42, 1).normalize(),
+    ];
+
+    orbitalTilts.forEach(([radius, x, y, z, speed, scaleY], index) => {
+      const pivot = new THREE.Group();
+
+      pivot.rotation.set(x, y, z);
+
       const orbit = this.createLineRing(THREE, radius, 0.21);
 
-      orbit.scale.y = 0.52 + index * 0.065;
+      orbit.scale.y = scaleY;
 
-      orbit.rotation.set(x, y, index * 0.38);
-
-      parent.add(orbit);
+      pivot.add(orbit);
+      parent.add(pivot);
 
       this.rotatingElements.push({
-        object: orbit,
+        pivot,
         speed,
-        phase: index * 0.9,
-        wobble: 0.0015,
+        axis: orbitalAxes[index],
+        baseQuaternion: pivot.quaternion.clone(),
       });
     });
 
     /*
-     * Arcs scanner plus nombreux,
-     * avec différents rayons.
+     * Arcs lumineux : eux aussi suivent des pivots 3D atomiques.
      */
-    this.createArc(THREE, parent, 2.25, Math.PI * 0.52, 0.04, -0.05, 0.25);
-
-    this.createArc(THREE, parent, 2.65, Math.PI * 0.42, -0.08, 0.1, 1.4);
-
-    this.createArc(THREE, parent, 3.02, Math.PI * 0.7, 0.08, -0.08, 2.75);
-
-    this.createArc(THREE, parent, 3.42, Math.PI * 0.48, -0.1, 0.15, 4.1);
-
-    this.createArc(THREE, parent, 3.83, Math.PI * 0.62, 0.12, -0.12, 5.1);
-
-    this.createArc(THREE, parent, 4.18, Math.PI * 0.33, -0.06, 0.08, 0.8);
+    this.createArc(THREE, parent, 2.25, Math.PI * 0.52, 0.04, -0.05, 0.25, 0.42);
+    this.createArc(THREE, parent, 2.65, Math.PI * 0.42, -0.08, 0.1, 1.4, -0.34);
+    this.createArc(THREE, parent, 3.02, Math.PI * 0.7, 0.08, -0.08, 2.75, 0.29);
+    this.createArc(THREE, parent, 3.42, Math.PI * 0.48, -0.1, 0.15, 4.1, -0.25);
+    this.createArc(THREE, parent, 3.83, Math.PI * 0.62, 0.12, -0.12, 5.1, 0.22);
+    this.createArc(THREE, parent, 4.18, Math.PI * 0.33, -0.06, 0.08, 0.8, -0.19);
   }
 
   private createArc(
@@ -817,8 +867,17 @@ context.fillRect(
     arcLength: number,
     rotationX: number,
     rotationY: number,
-    rotationZ: number,
+    phase: number,
+    travelSpeed: number,
   ): void {
+    /*
+     * Le pivot définit le PLAN orbital invisible autour du globe.
+     * Il peut précesser lentement dans l'espace 3D.
+     */
+    const pivot = new THREE.Group();
+
+    pivot.rotation.set(rotationX, rotationY, 0);
+
     const geometry = new THREE.TorusGeometry(radius, 0.022, 6, 140, arcLength);
 
     const material = new THREE.MeshBasicMaterial({
@@ -829,17 +888,38 @@ context.fillRect(
       depthWrite: false,
     });
 
+    /*
+     * L'arc n'est qu'un SEGMENT visible de l'anneau invisible.
+     * Sa rotation locale en Z le fait avancer le long de cet anneau.
+     */
     const arc = new THREE.Mesh(geometry, material);
 
-    arc.rotation.set(rotationX, rotationY, rotationZ);
+    arc.rotation.z = phase;
 
-    parent.add(arc);
+    pivot.add(arc);
+    parent.add(pivot);
+
+    /*
+     * Précession lente du plan orbital : elle conserve l'effet atome 3D
+     * sans remplacer le déplacement du segment sur son orbite.
+     */
+    const axis = new THREE.Vector3(
+      0.34 + Math.abs(rotationY) * 0.35,
+      0.82,
+      0.2 + Math.abs(rotationX) * 0.3,
+    ).normalize();
 
     this.rotatingElements.push({
+      pivot,
+      speed: travelSpeed * 0.12,
+      axis,
+      baseQuaternion: pivot.quaternion.clone(),
+    });
+
+    this.travelingArcs.push({
       object: arc,
-      speed: 0.075 * (rotationZ > 1 ? -1 : 1),
-      phase: rotationZ,
-      wobble: 0.002,
+      speed: travelSpeed,
+      phase,
     });
   }
 
@@ -913,12 +993,7 @@ context.fillRect(
 
     parent.add(ticks);
 
-    this.rotatingElements.push({
-      object: ticks,
-      speed: -0.025,
-      phase: 0,
-      wobble: 0,
-    });
+    this.ticksRing = ticks;
   }
 
   /* =======================================================
@@ -1006,6 +1081,496 @@ context.fillRect(
     return new THREE.CanvasTexture(canvas);
   }
 
+
+  /* =======================================================
+     FUTURISTIC HUD — SYSTEM / PROCESS
+     ======================================================= */
+
+  /**
+   * Crée les deux panneaux holographiques du Hero.
+   *
+   * Contrairement aux anciens panneaux HTML, ils font maintenant
+   * partie de la scène : cadre, scanline, barres et waveform
+   * peuvent donc être réellement animés.
+   */
+  private createHudPanels(
+    THREE: ThreeModule,
+    scene: import('three').Scene,
+  ): void {
+    const systemPanel = this.createSystemHudPanel(THREE);
+    const processPanel = this.createProcessHudPanel(THREE);
+
+    /*
+     * Positionnés dans l'espace monde et non dans le groupe du globe :
+     * ils restent dans la colonne droite pendant que l'orbit évolue.
+     */
+    systemPanel.position.set(3.55, 2.15, 2.15);
+    processPanel.position.set(3.68, -1.28, 2.2);
+
+    scene.add(systemPanel, processPanel);
+
+    this.hudPanels.push(
+      {
+        group: systemPanel,
+        basePosition: systemPanel.position.clone(),
+        phase: 0.2,
+      },
+      {
+        group: processPanel,
+        basePosition: processPanel.position.clone(),
+        phase: 1.7,
+      },
+    );
+  }
+
+  /**
+   * Panneau principal SYSTEM / RR.26.
+   */
+  private createSystemHudPanel(
+    THREE: ThreeModule,
+  ): import('three').Group {
+    const width = 4.1;
+    const height = 3.65;
+
+    const group = this.createHudPanelShell(
+      THREE,
+      width,
+      height,
+      'system',
+    );
+
+    const rows = [
+      { y: 0.73, width: 1.2, phase: 0.0 },
+      { y: 0.12, width: 1.02, phase: 0.9 },
+      { y: -0.49, width: 0.88, phase: 1.8 },
+      { y: -1.1, width: 0.98, phase: 2.7 },
+    ];
+
+    rows.forEach(({ y, width: barWidth, phase }) => {
+      const bar = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 0.022),
+        new THREE.MeshBasicMaterial({
+          color: 0xe1a85c,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+
+      const startX = 0.72;
+
+      bar.scale.x = barWidth;
+      bar.position.set(
+        startX + barWidth / 2,
+        y,
+        0.045,
+      );
+
+      bar.renderOrder = 45;
+      group.add(bar);
+
+      this.hudProgressBars.push({
+        object: bar,
+        startX,
+        width: barWidth,
+        phase,
+      });
+
+      const dot = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.createGlowTexture(THREE),
+          color: 0xffc878,
+          transparent: true,
+          opacity: 0.7,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+
+      dot.position.set(
+        startX + barWidth,
+        y,
+        0.06,
+      );
+      dot.scale.set(0.15, 0.15, 1);
+      dot.renderOrder = 46;
+
+      group.add(dot);
+    });
+
+    return group;
+  }
+
+  /**
+   * Panneau secondaire PROCESS.
+   */
+  private createProcessHudPanel(
+    THREE: ThreeModule,
+  ): import('three').Group {
+    const width = 4.1;
+    const height = 1.95;
+
+    const group = this.createHudPanelShell(
+      THREE,
+      width,
+      height,
+      'process',
+    );
+
+    const heights = [
+      0.24,
+      0.42,
+      0.66,
+      0.88,
+      0.5,
+      0.76,
+      1.02,
+      0.7,
+      0.48,
+      0.3,
+      0.2,
+    ];
+
+    const startX = 0.78;
+    const baselineY = -0.52;
+
+    heights.forEach((heightValue, index) => {
+      const bar = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.045, 1),
+        new THREE.MeshBasicMaterial({
+          color: index % 3 === 0 ? 0xffd28a : 0xd89c4e,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+
+      const height = heightValue * 0.72;
+
+      bar.scale.y = height;
+      bar.position.set(
+        startX + index * 0.105,
+        baselineY + height / 2,
+        0.05,
+      );
+
+      bar.renderOrder = 46;
+      group.add(bar);
+
+      this.hudWaveBars.push({
+        object: bar,
+        baselineY,
+        baseHeight: height,
+        phase: index * 0.56,
+      });
+    });
+
+    return group;
+  }
+
+  /**
+   * Coquille commune aux panneaux :
+   * fond, texture typographique, cadre, coins et scanline.
+   */
+  private createHudPanelShell(
+    THREE: ThreeModule,
+    width: number,
+    height: number,
+    kind: 'system' | 'process',
+  ): import('three').Group {
+    const group = new THREE.Group();
+
+    /*
+     * Une micro-inclinaison suffit à casser l'effet "div HTML"
+     * sans sacrifier la lisibilité.
+     */
+    group.rotation.set(
+      kind === 'system' ? -0.012 : 0.01,
+      kind === 'system' ? -0.035 : -0.025,
+      0,
+    );
+
+    const background = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      new THREE.MeshBasicMaterial({
+        color: 0x07090c,
+        transparent: true,
+        opacity: kind === 'system' ? 0.89 : 0.86,
+        depthWrite: false,
+        depthTest: false,
+      }),
+    );
+
+    background.renderOrder = 40;
+    group.add(background);
+
+    const texture = this.createHudCanvasTexture(
+      THREE,
+      kind,
+    );
+
+    const typography = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        depthTest: false,
+      }),
+    );
+
+    typography.position.z = 0.025;
+    typography.renderOrder = 43;
+    group.add(typography);
+
+    const borderPoints = [
+      new THREE.Vector3(-width / 2, -height / 2, 0.035),
+      new THREE.Vector3(width / 2, -height / 2, 0.035),
+      new THREE.Vector3(width / 2, height / 2, 0.035),
+      new THREE.Vector3(-width / 2, height / 2, 0.035),
+      new THREE.Vector3(-width / 2, -height / 2, 0.035),
+    ];
+
+    const border = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(borderPoints),
+      new THREE.LineBasicMaterial({
+        color: 0xb77a32,
+        transparent: true,
+        opacity: 0.54,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+      }),
+    );
+
+    border.renderOrder = 44;
+    group.add(border);
+
+    this.addHudCornerBrackets(
+      THREE,
+      group,
+      width,
+      height,
+    );
+
+    const scan = new THREE.Mesh(
+      new THREE.PlaneGeometry(width - 0.22, 0.022),
+      new THREE.MeshBasicMaterial({
+        color: 0xe0a35b,
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false,
+      }),
+    );
+
+    scan.position.set(
+      0,
+      height / 2 - 0.2,
+      0.055,
+    );
+    scan.renderOrder = 47;
+
+    group.add(scan);
+
+    this.hudScanLines.push({
+      object: scan,
+      height,
+      speed: kind === 'system' ? 0.46 : 0.62,
+      phase: kind === 'system' ? 0 : 1.1,
+    });
+
+    return group;
+  }
+
+  /**
+   * Texture haute définition pour conserver un texte net.
+   */
+  private createHudCanvasTexture(
+    THREE: ThreeModule,
+    kind: 'system' | 'process',
+  ): import('three').CanvasTexture {
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 1536;
+    canvas.height = kind === 'system' ? 1368 : 732;
+
+    const context = canvas.getContext('2d');
+
+    if (context) {
+      context.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
+
+      const gold = '#d6a052';
+      const goldSoft = 'rgba(214,160,82,0.68)';
+      const ivory = 'rgba(242,237,228,0.9)';
+      const muted = 'rgba(226,219,207,0.64)';
+      const line = 'rgba(214,160,82,0.22)';
+
+      context.textBaseline = 'middle';
+
+      if (kind === 'system') {
+        context.font = "600 42px 'Courier New', monospace";
+        context.fillStyle = muted;
+        context.fillText('SYSTEM / RR.26', 92, 118);
+
+        context.font = "600 34px 'Courier New', monospace";
+        context.fillStyle = gold;
+        context.fillText('● ONLINE', 1160, 118);
+
+        const rows = [
+          ['01', 'CONCEIVE'],
+          ['02', 'BUILD'],
+          ['03', 'SECURE'],
+          ['04', 'DELIVER'],
+        ];
+
+        rows.forEach(([number, label], index) => {
+          const y = 340 + index * 228;
+
+          context.font = "500 38px 'Courier New', monospace";
+          context.fillStyle = gold;
+          context.fillText(number, 92, y);
+
+          context.font = '500 39px Arial, sans-serif';
+          context.fillStyle = ivory;
+          context.fillText(label, 255, y);
+
+          context.strokeStyle = line;
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(1000, y);
+          context.lineTo(1430, y);
+          context.stroke();
+        });
+
+        context.strokeStyle = line;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(92, 1165);
+        context.lineTo(1440, 1165);
+        context.stroke();
+
+        context.font = "600 31px 'Courier New', monospace";
+        context.fillStyle = goldSoft;
+        context.fillText('ANALYZE', 92, 1265);
+        context.fillText('TEST', 650, 1265);
+        context.fillText('DEPLOY', 1180, 1265);
+      } else {
+        context.font = "600 40px 'Courier New', monospace";
+        context.fillStyle = gold;
+        context.fillText('// PROCESS', 76, 92);
+
+        context.font = "600 34px 'Courier New', monospace";
+        context.fillStyle = goldSoft;
+        context.fillText('→', 1400, 92);
+
+        const items = [
+          'Analyser les besoins',
+          'Conception & architecture',
+          'Développement & tests',
+          'Sécurisation & optimisation',
+          'Déploiement & suivi',
+        ];
+
+        context.font = '400 31px Arial, sans-serif';
+        context.fillStyle = muted;
+
+        items.forEach((label, index) => {
+          context.fillText(
+            label,
+            76,
+            220 + index * 76,
+          );
+        });
+
+        context.strokeStyle = line;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(76, 650);
+        context.lineTo(1440, 650);
+        context.stroke();
+      }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+
+    return texture;
+  }
+
+  /**
+   * Coins lumineux façon interface tactique / holographique.
+   */
+  private addHudCornerBrackets(
+    THREE: ThreeModule,
+    parent: import('three').Group,
+    width: number,
+    height: number,
+  ): void {
+    const material = new THREE.LineBasicMaterial({
+      color: 0xe0a35a,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+    });
+
+    const length = 0.22;
+    const inset = 0.02;
+    const z = 0.06;
+
+    const corners = [
+      [-width / 2 + inset, height / 2 - inset, 1, -1],
+      [width / 2 - inset, height / 2 - inset, -1, -1],
+      [-width / 2 + inset, -height / 2 + inset, 1, 1],
+      [width / 2 - inset, -height / 2 + inset, -1, 1],
+    ] as const;
+
+    corners.forEach(([x, y, directionX, directionY]) => {
+      const geometry =
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(
+            x + directionX * length,
+            y,
+            z,
+          ),
+          new THREE.Vector3(
+            x,
+            y,
+            z,
+          ),
+          new THREE.Vector3(
+            x,
+            y + directionY * length,
+            z,
+          ),
+        ]);
+
+      const corner = new THREE.Line(
+        geometry,
+        material.clone(),
+      );
+
+      corner.renderOrder = 48;
+      parent.add(corner);
+    });
+  }
+
   /* =======================================================
      DUST
      ======================================================= */
@@ -1053,6 +1618,7 @@ context.fillRect(
     const clock = new THREE.Clock();
 
     const temporaryPosition = new THREE.Vector3();
+    const orbitalQuaternion = new THREE.Quaternion();
 
     const animate = (): void => {
       if (this.destroyed) {
@@ -1061,11 +1627,35 @@ context.fillRect(
 
       const elapsed = clock.getElapsedTime();
 
-      this.rotatingElements.forEach(({ object, speed, phase, wobble }, index) => {
-        object.rotation.z += speed * 0.006;
+      /*
+       * Mouvement atomique : chaque pivot reste centré sur le globe,
+       * mais son plan orbital tourne dans l'espace 3D autour d'un axe
+       * qui traverse le noyau. Aucun += cumulatif, aucune rotation
+       * façon aiguille d'horloge.
+       */
+      this.rotatingElements.forEach(({ pivot, speed, axis, baseQuaternion }) => {
+        orbitalQuaternion.setFromAxisAngle(axis, elapsed * speed);
 
-        object.rotation.x += Math.sin(elapsed * 0.22 + phase + index) * wobble;
+        pivot.quaternion.copy(orbitalQuaternion).multiply(baseQuaternion);
       });
+
+      /*
+       * Les arcs lumineux avancent SUR leurs anneaux invisibles.
+       * Ici on ne déplace pas le plan orbital : on fait progresser le
+       * segment à l'intérieur de ce plan, exactement comme un électron
+       * qui suivrait sa trajectoire autour du noyau.
+       */
+      this.travelingArcs.forEach(({ object, speed, phase }) => {
+        object.rotation.z = phase + elapsed * speed;
+      });
+
+      /*
+       * Les graduations extérieures peuvent, elles, tourner très lentement
+       * dans leur propre plan : c'est un détail HUD, pas une orbite atomique.
+       */
+      if (this.ticksRing) {
+        this.ticksRing.rotation.z = 0.25 - elapsed * 0.025;
+      }
 
       this.orbitalNodes.forEach((node) => {
         const angle = elapsed * node.speed + node.phase;
@@ -1102,6 +1692,78 @@ context.fillRect(
       if (this.dust) {
         this.dust.rotation.y = elapsed * 0.006;
       }
+
+      /* =====================================================
+         HUD ANIMATION
+         ===================================================== */
+
+      /*
+       * Micro-flottement des panneaux.
+       */
+      this.hudPanels.forEach(({ group, basePosition, phase }, index) => {
+        group.position.set(
+          basePosition.x + Math.sin(elapsed * 0.18 + phase) * 0.035,
+          basePosition.y + Math.sin(elapsed * 0.24 + phase) * 0.045,
+          basePosition.z,
+        );
+
+        group.rotation.z =
+          Math.sin(elapsed * 0.16 + phase + index) * 0.004;
+      });
+
+      /*
+       * Balayage lumineux vertical.
+       */
+      this.hudScanLines.forEach(({ object, height, speed, phase }) => {
+        const progress =
+          ((elapsed * speed + phase) % 1 + 1) % 1;
+
+        object.position.y =
+          height / 2 -
+          0.18 -
+          progress * (height - 0.36);
+
+        const material =
+          object.material as import('three').MeshBasicMaterial;
+
+        material.opacity =
+          0.08 +
+          Math.sin(progress * Math.PI) * 0.14;
+      });
+
+      /*
+       * Respiration des barres SYSTEM.
+       */
+      this.hudProgressBars.forEach(({ object, startX, width, phase }) => {
+        const pulse =
+          0.86 +
+          Math.sin(elapsed * 0.9 + phase) * 0.08;
+
+        const currentWidth = width * pulse;
+
+        object.scale.x = currentWidth;
+        object.position.x =
+          startX + currentWidth / 2;
+      });
+
+      /*
+       * Waveform PROCESS.
+       */
+      this.hudWaveBars.forEach(
+        ({ object, baselineY, baseHeight, phase }) => {
+          const modulation =
+            0.72 +
+            Math.sin(elapsed * 2.2 + phase) * 0.24 +
+            Math.sin(elapsed * 0.75 + phase * 0.5) * 0.08;
+
+          const height =
+            Math.max(0.08, baseHeight * modulation);
+
+          object.scale.y = height;
+          object.position.y =
+            baselineY + height / 2;
+        },
+      );
 
       renderer.render(scene, camera);
 
@@ -1194,6 +1856,14 @@ context.fillRect(
     this.camera = null;
 
     this.rotatingElements = [];
+    this.travelingArcs = [];
     this.orbitalNodes = [];
+
+    this.hudPanels = [];
+    this.hudScanLines = [];
+    this.hudProgressBars = [];
+    this.hudWaveBars = [];
+
+    this.ticksRing = null;
   }
 }
