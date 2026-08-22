@@ -126,9 +126,9 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
 
     const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 100);
 
-    camera.position.set(0.25, 0.75, 12.4);
+    camera.position.set(0.15, 0.25, 12.2);
 
-    camera.lookAt(0, 0.05, 0);
+    camera.lookAt(-0.55, 0.55, 0);
 
     this.camera = camera;
 
@@ -158,7 +158,9 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
 
     const system = new THREE.Group();
 
-    system.position.set(0.3, 0, 0);
+    system.position.set(-2.45, 0.65, 0);
+
+    system.scale.setScalar(1.08);
 
     scene.add(system);
 
@@ -229,32 +231,249 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
      ======================================================= */
 
   private createFloor(THREE: ThreeModule, scene: import('three').Scene): void {
-    const grid = new THREE.GridHelper(30, 36, 0x8e541f, 0x38200d);
+    /*
+     * On ne recrée PAS de grand PlaneGeometry noir.
+     * Le fond de scène fait déjà le travail.
+     */
 
-    grid.position.y = -2.82;
-    grid.position.z = -1.8;
+    const grid = new THREE.GridHelper(30, 42, 0x70411f, 0x24170e);
+
+    grid.position.set(0, -2.82, -1.8);
 
     grid.material.transparent = true;
-    grid.material.opacity = 0.22;
+    grid.material.opacity = 0.16;
     grid.material.depthWrite = false;
 
     scene.add(grid);
 
-    const floorGeometry = new THREE.PlaneGeometry(30, 22);
+    /*
+     * Position mondiale approximative du faisceau :
+     * system.x (-2.45) + beam.x (0.95) = -1.50
+     */
+    const beamWorldX = -1.50;
 
-    const floorMaterial = new THREE.MeshBasicMaterial({
-      color: 0x080706,
-      transparent: true,
-      opacity: 0.42,
+    const reflectionTexture = this.createReflectionTexture(THREE);
+
+    const reflection = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 12),
+      new THREE.MeshBasicMaterial({
+        map: reflectionTexture,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        }),
+    );
+
+    reflection.rotation.x = -Math.PI / 2;
+
+    reflection.position.set(beamWorldX, -2.79, 2.1);
+
+    scene.add(reflection);
+
+    /*
+     * Petit impact au pied du faisceau.
+     */
+    const impactTexture = this.createGlowTexture(THREE);
+
+    const impact = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: impactTexture,
+        color: 0xc98b50,
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+
+    impact.position.set(beamWorldX, -2.68, -0.2);
+
+    impact.scale.set(1.25, 0.42, 1);
+
+    scene.add(impact);
+
+    /*
+     * Quelques lignes de sol seulement,
+     * beaucoup plus discrètes.
+     */
+    const depths = [
+      [-0.8, 0.14],
+      [0.25, 0.1],
+      [1.4, 0.07],
+      [2.8, 0.045],
+    ] as const;
+
+    depths.forEach(([z, opacity]) => {
+      const line = new THREE.Mesh(
+        new THREE.PlaneGeometry(17, 0.012),
+        new THREE.MeshBasicMaterial({
+          color: 0xa86c3d,
+          transparent: true,
+          opacity,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+
+      line.rotation.x = -Math.PI / 2;
+
+      line.position.set(0, -2.78, z);
+
+      scene.add(line);
     });
+  }
 
-    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+  private createBeamTexture(THREE: ThreeModule): import('three').CanvasTexture {
+    const canvas = document.createElement('canvas');
 
-    floor.rotation.x = -Math.PI / 2;
+    canvas.width = 256;
+    canvas.height = 1024;
 
-    floor.position.set(0, -2.86, -1);
+    const context = canvas.getContext('2d');
 
-    scene.add(floor);
+    if (context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+
+      /*
+       * Halo horizontal :
+       * transparent → cuivre → champagne → cuivre → transparent
+       */
+ const horizontal = context.createLinearGradient(
+  0,
+  0,
+  canvas.width,
+  0,
+);
+
+horizontal.addColorStop(0, 'rgba(120,65,28,0)');
+horizontal.addColorStop(0.34, 'rgba(145,81,36,0.09)');
+
+horizontal.addColorStop(0.46, 'rgba(190,116,54,0.42)');
+horizontal.addColorStop(0.495, 'rgba(225,168,92,0.92)');
+horizontal.addColorStop(0.505, 'rgba(225,168,92,0.92)');
+horizontal.addColorStop(0.54, 'rgba(190,116,54,0.42)');
+
+horizontal.addColorStop(0.66, 'rgba(145,81,36,0.09)');
+horizontal.addColorStop(1, 'rgba(120,65,28,0)');
+
+context.fillStyle = horizontal;
+
+context.fillRect(
+  0,
+  0,
+  canvas.width,
+  canvas.height,
+);
+
+      /*
+       * Disparition progressive en haut et en bas.
+       */
+      context.globalCompositeOperation = 'destination-in';
+
+      const vertical = context.createLinearGradient(0, 0, 0, canvas.height);
+
+      vertical.addColorStop(0, 'rgba(255,255,255,0)');
+
+      vertical.addColorStop(0.09, 'rgba(255,255,255,0.65)');
+
+      vertical.addColorStop(0.22, 'rgba(255,255,255,1)');
+
+      vertical.addColorStop(0.82, 'rgba(255,255,255,1)');
+
+      vertical.addColorStop(1, 'rgba(255,255,255,0)');
+
+      context.fillStyle = vertical;
+
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      context.globalCompositeOperation = 'source-over';
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    texture.minFilter = THREE.LinearFilter;
+
+    texture.magFilter = THREE.LinearFilter;
+
+    return texture;
+  }
+
+  private createReflectionTexture(THREE: ThreeModule): import('three').CanvasTexture {
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 512;
+    canvas.height = 1024;
+
+    const context = canvas.getContext('2d');
+
+    if (context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+
+      const horizontal = context.createLinearGradient(0, 0, canvas.width, 0);
+
+      horizontal.addColorStop(0, 'rgba(115,59,25,0)');
+
+      horizontal.addColorStop(0.34, 'rgba(145,78,34,0.025)');
+
+      horizontal.addColorStop(0.44, 'rgba(190,124,66,0.11)');
+
+      horizontal.addColorStop(0.49, 'rgba(229,178,116,0.52)');
+
+      horizontal.addColorStop(0.5, 'rgba(244,207,155,0.82)');
+
+      horizontal.addColorStop(0.51, 'rgba(229,178,116,0.52)');
+
+      horizontal.addColorStop(0.56, 'rgba(190,124,66,0.11)');
+
+      horizontal.addColorStop(0.66, 'rgba(145,78,34,0.025)');
+
+      horizontal.addColorStop(1, 'rgba(115,59,25,0)');
+
+      context.fillStyle = horizontal;
+
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      /*
+       * Forte lumière près du point d'impact,
+       * puis disparition vers l'avant du sol.
+       */
+      context.globalCompositeOperation = 'destination-in';
+
+      const depth = context.createLinearGradient(0, 0, 0, canvas.height);
+
+      depth.addColorStop(0, 'rgba(255,255,255,0)');
+
+      depth.addColorStop(0.18, 'rgba(255,255,255,0.2)');
+
+      depth.addColorStop(0.34, 'rgba(255,255,255,1)');
+
+      depth.addColorStop(0.48, 'rgba(255,255,255,0.68)');
+
+      depth.addColorStop(0.72, 'rgba(255,255,255,0.16)');
+
+      depth.addColorStop(1, 'rgba(255,255,255,0)');
+
+      context.fillStyle = depth;
+
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      context.globalCompositeOperation = 'source-over';
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    texture.minFilter = THREE.LinearFilter;
+
+    texture.magFilter = THREE.LinearFilter;
+
+    return texture;
   }
 
   /* =======================================================
@@ -265,63 +484,100 @@ export class OrbitalScene implements AfterViewInit, OnDestroy {
     const beamGroup = new THREE.Group();
 
     /*
-     * Dans la référence, le faisceau est légèrement
-     * décalé à droite du centre du globe.
+     * Le groupe système est lui-même décalé.
+     * Ce placement met la colonne légèrement
+     * à droite du globe.
      */
-    beamGroup.position.x = 0.75;
-    beamGroup.position.y = 1.2;
-    beamGroup.position.z = -0.8;
+    beamGroup.position.set(0.95, 1.15, -0.65);
+
+    const texture = this.createBeamTexture(THREE);
 
     /*
-     * Trait central très lumineux
+     * Halo principal.
      */
-    const core = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.025, 15),
+    const beam = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.75, 15),
       new THREE.MeshBasicMaterial({
-        color: 0xe8c08c,
+        map: texture,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.92,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
     );
 
-    beamGroup.add(core);
+    beamGroup.add(beam);
 
     /*
-     * Premier halo
+     * Une seconde surface perpendiculaire
+     * donne un peu de volume à la lumière.
      */
-    const innerGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.2, 15),
+    const depthBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.55, 15),
       new THREE.MeshBasicMaterial({
-        color: 0xb56d35,
+        map: texture.clone(),
         transparent: true,
-        opacity: 0.13,
+        opacity: 0.36,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
     );
 
-    beamGroup.add(innerGlow);
+    depthBeam.rotation.y = Math.PI / 2;
+
+    beamGroup.add(depthBeam);
 
     /*
-     * Halo atmosphérique large
+     * Lumière ponctuelle au centre.
      */
-    const outerGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.85, 15),
-      new THREE.MeshBasicMaterial({
-        color: 0x7b4425,
+    const centralLight = new THREE.PointLight(0xc88a4f, 8, 7, 2);
+
+    centralLight.position.set(0, -0.3, 1);
+
+    beamGroup.add(centralLight);
+
+    /*
+     * Lumière basse pour créer l'impact
+     * visuel au niveau du sol.
+     */
+    const floorLight = new THREE.PointLight(0xd39a59, 11, 6, 2);
+
+    floorLight.position.set(0, -3.8, 1);
+
+    beamGroup.add(floorLight);
+
+    /*
+     * Micro-particules autour de la colonne.
+     */
+    const positions: number[] = [];
+
+    for (let i = 0; i < 260; i++) {
+      positions.push(
+        (Math.random() - 0.5) * 1.4,
+        Math.random() * 12 - 4.5,
+        (Math.random() - 0.5) * 1.2,
+      );
+    }
+
+    const geometry = new THREE.BufferGeometry();
+
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+
+    const particles = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({
+        color: 0xd19a61,
+        size: 0.018,
         transparent: true,
-        opacity: 0.035,
+        opacity: 0.38,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        side: THREE.DoubleSide,
       }),
     );
 
-    beamGroup.add(outerGlow);
+    beamGroup.add(particles);
 
     parent.add(beamGroup);
   }
